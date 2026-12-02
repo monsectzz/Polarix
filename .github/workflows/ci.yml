@@ -1,0 +1,71 @@
+name: Polarix CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: polarix
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      POLARIX_DSN: mysql:host=127.0.0.1;port=3306;dbname=polarix;charset=utf8mb4
+      POLARIX_DB_USER: root
+      POLARIX_DB_PASSWORD: root
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: curl, pdo_mysql
+          coverage: none
+
+      - name: Create database schema
+        run: mysql -h 127.0.0.1 -uroot -proot < database/schema.sql
+
+      - name: Seed demo data
+        run: php database/seed.php
+
+      - name: PHP syntax check
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -name '*.php' -not -path './entrega_puntos_1_3/*' -print0 |
+            xargs -0 -n1 php -l
+
+      - name: Integration test
+        run: php tests/integration.php
+
+      - name: Start application
+        run: php -S 127.0.0.1:8080 -t public > /tmp/polarix-server.log 2>&1 &
+
+      - name: Wait for application
+        run: |
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8080/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/polarix-server.log
+          exit 1
+
+      - name: End-to-end test
+        env:
+          POLARIX_BASE_URL: http://127.0.0.1:8080
+        run: php tests/e2e.php
