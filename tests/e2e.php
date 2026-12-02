@@ -1,11 +1,12 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/../config/env.php';
 
 /**
  * Minimal end-to-end test for the running Polarix HTTP application.
  * Usage: POLARIX_BASE_URL=http://127.0.0.1:8080 php tests/e2e.php
  */
-$baseUrl = rtrim(getenv('POLARIX_BASE_URL') ?: 'http://127.0.0.1:8080', '/');
+$baseUrl = rtrim(environment('POLARIX_BASE_URL'), '/');
 $cookieFile = tempnam(sys_get_temp_dir(), 'polarix-e2e-');
 
 if ($cookieFile === false || !extension_loaded('curl')) {
@@ -50,15 +51,15 @@ try {
     expectStatus($status, 200, 'Employee login');
     if (($login['user']['role'] ?? '') !== 'employee') throw new RuntimeException('Employee role was not returned.');
 
-    [$status, $dashboard] = request($baseUrl . '/api/admin.php');
+    [$status, $dashboard] = request($baseUrl . '/api/dashboard.php');
     expectStatus($status, 200, 'Employee dashboard');
     $products = $dashboard['products'] ?? [];
     if (!$products) throw new RuntimeException('The dashboard returned no products.');
     $product = $products[0];
     $initialStock = (int) $product['stock'];
 
-    [$status] = request($baseUrl . '/api/admin.php', 'POST', [
-        'action' => 'product_create', 'name' => 'E2E forbidden product', 'category' => 'Test',
+    [$status] = request($baseUrl . '/api/products.php', 'POST', [
+        'name' => 'E2E forbidden product', 'category' => 'Test',
         'price' => 1, 'stock' => 1, 'minimum_stock' => 0,
     ]);
     expectStatus($status, 403, 'Employee authorization');
@@ -70,7 +71,7 @@ try {
     expectStatus($status, 201, 'Sale registration');
     if ((int) ($sale['sale_id'] ?? 0) < 1) throw new RuntimeException('Sale ID was not returned.');
 
-    [$status, $after] = request($baseUrl . '/api/admin.php');
+    [$status, $after] = request($baseUrl . '/api/dashboard.php');
     expectStatus($status, 200, 'Inventory after sale');
     $updated = array_values(array_filter($after['products'] ?? [], fn(array $row): bool => (int) $row['id'] === (int) $product['id']))[0] ?? null;
     if ($updated === null || (int) $updated['stock'] !== $initialStock - 1) {

@@ -22,9 +22,15 @@ jobs:
           --health-retries=10
 
     env:
-      POLARIX_DSN: mysql:host=127.0.0.1;port=3306;dbname=polarix;charset=utf8mb4
+      POLARIX_DB_HOST: 127.0.0.1
+      POLARIX_DB_PORT: 3306
+      POLARIX_DB_NAME: polarix
       POLARIX_DB_USER: root
       POLARIX_DB_PASSWORD: root
+      POLARIX_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=polarix;charset=utf8mb4
+      POLARIX_TEST_DB_USER: root
+      POLARIX_TEST_DB_PASSWORD: root
+      POLARIX_BASE_URL: http://127.0.0.1:8080
 
     steps:
       - name: Checkout
