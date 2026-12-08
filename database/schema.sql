@@ -101,13 +101,24 @@ CREATE TABLE IF NOT EXISTS cash_closings (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNSIGNED NOT NULL,
     closing_date DATE NOT NULL,
+    sales_count INT UNSIGNED NOT NULL DEFAULT 0,
     sales_total DECIMAL(10,2) NOT NULL DEFAULT 0,
     cash_counted DECIMAL(10,2) NOT NULL DEFAULT 0,
     difference DECIMAL(10,2) NOT NULL DEFAULT 0,
     observations TEXT NULL,
     CONSTRAINT fk_cash_closings_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT uq_cash_closings_date UNIQUE (closing_date),
     CONSTRAINT chk_cash_sales_total CHECK (sales_total >= 0),
     CONSTRAINT chk_cash_counted CHECK (cash_counted >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS cash_closing_sales (
+    closing_id INT UNSIGNED NOT NULL,
+    sale_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (closing_id, sale_id),
+    CONSTRAINT uq_cash_closing_sales_sale UNIQUE (sale_id),
+    CONSTRAINT fk_cash_closing_sales_closing FOREIGN KEY (closing_id) REFERENCES cash_closings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cash_closing_sales_sale FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE INDEX idx_sales_date ON sales (sale_date);

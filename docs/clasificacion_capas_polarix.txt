@@ -1,0 +1,218 @@
+POLARIX - CLASIFICACIÓN DE CLASES Y COMPONENTES POR CAPAS
+==========================================================
+
+Fecha: 08/12/2026
+Actividad: Clasificar los elementos del proyecto en Entity, Boundary, Control y DAO.
+
+1. ALCANCE DE LA ACTUALIZACIÓN
+------------------------------
+Se revisaron los archivos PHP de Polarix y se identificó la responsabilidad de cada
+componente. La versión actual está organizada como una aplicación PHP modular: tiene
+servicios de negocio y endpoints HTTP, pero todavía no define clases Entity ni DAO
+independientes. Por eso se distingue entre la clasificación actual y la estructura
+recomendada para la siguiente entrega por capas.
+
+No se modificó la lógica funcional de ventas, inventario, usuarios o autenticación.
+El cambio realizado en esta actividad es la documentación de la clasificación y de
+los límites que deberán respetarse al montar la arquitectura por capas.
+
+2. SIGNIFICADO DE CADA CATEGORÍA
+--------------------------------
+
+ENTITY
+Representa información del dominio y sus datos principales. Una Entity puede
+contener identidad, atributos y reglas simples propias del objeto, pero no debe
+recibir peticiones HTTP ni ejecutar consultas SQL directamente.
+
+BOUNDARY
+Representa el límite de comunicación con un actor externo. En Polarix corresponde
+principalmente a los endpoints HTTP de public/api, que reciben JSON, verifican la
+sesión y devuelven respuestas JSON.
+
+CONTROL
+Coordina un caso de uso. Recibe una solicitud desde Boundary, valida el flujo,
+invoca servicios o DAO y decide el resultado de la operación. No debe encargarse
+de presentar HTML ni de almacenar datos directamente si esa responsabilidad puede
+delegarse.
+
+DAO (Data Access Object)
+Encapsula el acceso a la base de datos. Sus responsabilidades son preparar y
+ejecutar consultas, insertar, actualizar, consultar y mapear resultados. No debe
+contener reglas de autorización ni decisiones completas del caso de uso.
+
+3. CLASIFICACIÓN DEL PROYECTO ACTUAL
+-------------------------------------
+
+3.1 Entity
+
+En la versión actual no existen clases PHP con nombres como Product, User, Sale o
+Supplier. Las entidades sí existen en el modelo de datos de database/schema.sql,
+pero están representadas por filas y arreglos asociativos devueltos por PDO.
+
+Entidades del dominio que deben convertirse en clases en una futura capa Entity:
+
+  - User: id, nombre, correo, password_hash, rol y estado activo.
+  - Product: id, nombre, categoría, precio, stock, stock mínimo y estado activo.
+  - Sale: id, usuario responsable, total, pago recibido, cambio y fecha.
+  - SaleDetail: venta, producto, cantidad, precio unitario y subtotal.
+  - Inventory: producto y fecha de actualización.
+  - Supplier: id, nombre, teléfono y correo.
+  - SupplierRequest: proveedor, producto, cantidad, fecha, estado y observaciones.
+  - ProductEntry: solicitud, producto, cantidad recibida y observaciones.
+  - CustomerAttended: venta y fecha de atención.
+  - CashClosing: usuario, fecha, total de ventas, efectivo contado, diferencia y
+    observaciones.
+
+Justificación: estos objetos representan conceptos del negocio de Polarix y tienen
+identidad y atributos persistentes. No son Boundary porque no reciben solicitudes;
+no son Control porque no coordinan casos de uso; y no son DAO porque no deberían
+conocer PDO ni SQL.
+
+3.2 Boundary
+
+Los siguientes archivos son Boundary porque son puntos de entrada HTTP para el
+cliente web:
+
+  - public/api/login.php       - inicio de sesión.
+  - public/api/logout.php      - cierre de sesión.
+  - public/api/users.php       - creación de usuarios.
+  - public/api/products.php    - alta y actualización de productos.
+  - public/api/sales.php       - recepción de una venta.
+  - public/api/restock.php     - solicitudes y recepción de reabastecimiento.
+  - public/api/suppliers.php   - alta de proveedores.
+  - public/api/customers.php   - registro de clientes atendidos.
+  - public/api/closings.php    - registro de cierres de caja.
+  - public/api/dashboard.php   - consulta agregada para el panel.
+  - public/index.html          - Boundary visual para el usuario del navegador.
+  - src/Http.php               - funciones compartidas del límite HTTP: lectura de
+    JSON, respuestas, sesión y validación de acceso.
+
+Justificación: estos componentes se relacionan directamente con actores externos,
+leen la petición, manejan la sesión y producen una respuesta HTTP/JSON. No deben
+convertirse en el lugar principal de las reglas de ventas o inventario.
+
+3.3 Control
+
+Los elementos que actualmente cumplen la función de Control son:
+
+  - src/AuthService.php
+    Coordina el caso de uso de autenticación: recibe correo y contraseña, busca
+    al usuario, verifica el hash y devuelve los datos seguros del usuario.
+
+  - src/SaleService.php
+    Coordina el caso de uso de registrar venta: valida productos y cantidades,
+    comprueba stock, calcula totales, guarda la venta y reduce existencias dentro
+    de una transacción.
+
+  - La lógica de coordinación dentro de public/api/restock.php y
+    public/api/closings.php también funciona como Control, aunque actualmente está
+    escrita directamente en el endpoint y deberá extraerse a clases de control o
+    servicios en la siguiente refactorización.
+
+Justificación: estos componentes reciben datos ya capturados por Boundary y
+coordinan un flujo de negocio. SaleService no es Entity porque no representa una
+venta; es Control porque ejecuta el caso de uso. Tampoco es DAO porque además de
+consultar datos toma decisiones, valida reglas y controla transacciones.
+
+3.4 DAO
+
+La versión actual no tiene clases DAO explícitas. El acceso a datos está distribuido
+en los endpoints, en AuthService y en SaleService mediante PDO y consultas SQL.
+
+Accesos que deberán extraerse a DAO:
+
+  - AuthDao/UserDao: consulta de usuario activo y datos de autenticación.
+  - ProductDao/InventoryDao: productos activos, existencias, bloqueo de filas y
+    actualización del stock.
+  - SaleDao/SaleDetailDao: inserción de ventas y sus detalles.
+  - SupplierDao/SupplierRequestDao/ProductEntryDao: proveedores, solicitudes y
+    entradas de productos.
+  - CustomerDao/CashClosingDao: clientes atendidos y cierres de caja.
+  - DashboardDao: consultas de lectura agregada para el panel.
+
+Justificación: cada DAO encapsularía SQL y PDO, de modo que Control no dependa de
+detalles de tablas. Esto permitiría probar los casos de uso con más facilidad y
+cambiar consultas sin modificar los endpoints.
+
+4. MAPA DE LA ARQUITECTURA PROPUESTA
+------------------------------------
+
+  Usuario / navegador
+          |
+          v
+  Boundary: endpoint HTTP + Http.php
+          |
+          v
+  Control: caso de uso / servicio
+          |
+          v
+  Entity: User, Product, Sale, Supplier, etc.
+          |
+          v
+  DAO: consultas PDO y persistencia MySQL
+          |
+          v
+  Base de datos Polarix
+
+Regla de dependencia: Boundary puede llamar a Control; Control puede utilizar
+Entity y DAO; DAO puede mapear datos a Entity. Entity no debe depender de HTTP y
+DAO no debe decidir permisos o reglas completas del negocio.
+
+5. CAMBIOS REALIZADOS
+---------------------
+
+  1. Se revisó la estructura PHP de Polarix y sus responsabilidades actuales.
+  2. Se identificaron los endpoints que funcionan como Boundary.
+  3. Se identificaron AuthService y SaleService como componentes de Control.
+  4. Se documentó que Entity y DAO aún no existen como clases independientes.
+  5. Se enumeraron las entidades del dominio que deben modelarse.
+  6. Se enumeraron los DAO recomendados para extraer las consultas SQL.
+  7. Se agregó este archivo como base para montar la arquitectura por capas en la
+     siguiente actualización.
+  8. No se alteraron las reglas funcionales ni el esquema de la base de datos.
+
+6. CONCLUSIÓN
+-------------
+
+Polarix ya cuenta con una separación inicial entre HTTP y servicios, pero la
+clasificación completa Boundary-Control-Entity-DAO requiere extraer las consultas
+SQL de los endpoints y crear clases de dominio. La siguiente entrega puede hacer
+esa refactorización de forma incremental: primero crear DAO, después Entity y
+finalmente Controladores de caso de uso, manteniendo los endpoints como Boundary.
+7. CORRECCIÓN DEL FLUJO DE CORTES DE CAJA
+------------------------------------------
+
+Problema detectado:
+
+  - El endpoint de cortes únicamente sumaba ventas por fecha al enviar el formulario.
+  - No se guardaba qué ventas habían sido incluidas en un corte.
+  - No había historial visible de cortes en el panel.
+  - La opción de corte aparecía también para empleados, aunque el endpoint ya requería permisos de gerente.
+
+Cambios realizados:
+
+  1. Se agregó sales_count a cash_closings.
+  2. Se agregó cash_closing_sales para relacionar automáticamente cada venta con el corte que la incluye.
+  3. Se agregó database/migrate_cash_closing_sales.sql para bases de datos existentes.
+  4. Al registrar un corte, el sistema busca las ventas pendientes de la fecha, calcula su total, crea el corte y enlaza las ventas dentro de una transacción.
+  5. Se evita que exista más de un corte para la misma fecha.
+  6. Se agregó una consulta GET para previsualizar ventas y total pendientes antes de confirmar.
+  7. El dashboard muestra el historial de cortes con ventas incluidas, total, efectivo, diferencia y responsable.
+  8. La fecha del corte se inicializa con el día actual.
+  9. La opción Corte se muestra únicamente a usuarios manager, respetando la regla existente en closings.php y las historias de usuario.
+ 10. Después de registrar una venta, la interfaz indica que queda disponible para el corte del día.
+
+Archivos actualizados:
+
+  - database/schema.sql
+  - database/migrate_cash_closing_sales.sql (nuevo)
+  - public/api/closings.php
+  - public/api/dashboard.php
+  - public/index.html
+  - public/assets/app.js
+  - docs/clasificacion_capas_polarix.txt
+
+Nota de instalación:
+
+  Para una base ya creada, ejecutar una sola vez database/migrate_cash_closing_sales.sql.
+  En una instalación nueva, database/schema.sql ya crea la columna, la relación y las restricciones necesarias.
