@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polarix · Panel</title>
+  <link rel="icon" href="/img/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="barra">
+    <p class="marca"><img src="/img/icono.svg" alt="" width="28" height="28">Polarix</p>
+    <p id="saludo"></p>
+    <button id="salir" class="secundario" type="button">Salir</button>
+  </header>
+  <nav id="menu" aria-label="Módulos"></nav>
+  <main>
+    <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
+
+    <section id="resumen" hidden>
+      <h1>Resumen de hoy</h1>
+      <dl id="cifras" class="cifras"></dl>
+      <h2>Productos por reabastecer</h2>
+      <div id="tabla-bajos" class="tabla"></div>
+    </section>
+
+    <section id="vender" hidden>
+      <h1>Nueva venta</h1>
+      <form id="form-venta" class="venta">
+        <ul id="productos" class="productos"></ul>
+        <div class="panel cobro">
+          <p class="total"><span>Total</span><output id="total">$0.00</output></p>
+          <label>Pago recibido<input id="pago" name="pago" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" title="Cantidad con máximo dos decimales" autocomplete="off" required></label>
+          <p class="cambio"><span>Cambio</span><output id="cambio">$0.00</output></p>
+          <button type="submit">Registrar venta</button>
+        </div>
+      </form>
+      <div id="ticket" class="panel ticket" hidden>
+        <p id="ticket-texto"></p>
+        <button id="contar-cliente" type="button">Contar cliente atendido</button>
+      </div>
+    </section>
+
+    <section id="inventario" hidden>
+      <h1>Inventario</h1>
+      <div id="tabla-inventario" class="tabla"></div>
+      <form id="form-producto" class="panel campos">
+        <h2 id="titulo-producto">Nuevo producto</h2>
+        <label>Nombre<input name="nombre" maxlength="100" required></label>
+        <label>Categoría<input name="categoria" maxlength="80" required></label>
+        <label>Precio<input name="precio" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" title="Cantidad con máximo dos decimales" required></label>
+        <label id="campo-stock">Existencia inicial<input name="stock" type="number" min="0" max="100000" value="0" required></label>
+        <label>Nivel mínimo<input name="stock_minimo" type="number" min="0" max="100000" value="0" required></label>
+        <label class="marca-si" id="campo-activo" hidden><input name="activo" type="checkbox" checked>Disponible para vender</label>
+        <div class="acciones"><button type="submit">Guardar producto</button><button type="reset" class="secundario" id="cancelar-edicion" hidden>Dejar de editar</button></div>
+      </form>
+    </section>
+
+    <section id="abasto" hidden>
+      <h1>Reabastecimiento</h1>
+      <div id="tabla-solicitudes" class="tabla"></div>
+      <div class="dos">
+        <form id="form-solicitud" class="panel campos">
+          <h2>Pedir producto</h2>
+          <label>Proveedor<select name="proveedor_id" required></select></label>
+          <label>Producto<select name="producto_id" required></select></label>
+          <label>Cantidad<input name="cantidad" type="number" min="1" max="10000" required></label>
+          <label>Observaciones<textarea name="observaciones" maxlength="1000" rows="2"></textarea></label>
+          <button type="submit">Crear solicitud</button>
+        </form>
+        <form id="form-proveedor" class="panel campos">
+          <h2>Nuevo proveedor</h2>
+          <label>Nombre<input name="nombre" maxlength="120" required></label>
+          <label>Teléfono<input name="telefono" type="tel" maxlength="25" required></label>
+          <label>Correo (opcional)<input name="email" type="email" maxlength="150"></label>
+          <button type="submit">Guardar proveedor</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="caja" hidden>
+      <h1>Corte de caja</h1>
+      <form id="form-corte" class="panel campos">
+        <label>Fecha<input name="fecha" type="date" required></label>
+        <p id="pendiente" class="nota"></p>
+        <label>Efectivo contado<input name="efectivo_contado" inputmode="decimal" pattern="\d{1,8}(\.\d{1,2})?" title="Cantidad con máximo dos decimales" required></label>
+        <label>Observaciones<textarea name="observaciones" maxlength="1000" rows="2"></textarea></label>
+        <button type="submit">Registrar corte</button>
+      </form>
+      <h2>Cortes anteriores</h2>
+      <div id="tabla-cortes" class="tabla"></div>
+      <h2>Ventas</h2>
+      <form id="filtro-ventas" class="filtro"><label>Desde<input name="desde" type="date" required></label><label>Hasta<input name="hasta" type="date" required></label><button type="submit" class="secundario">Consultar</button></form>
+      <p id="resumen-ventas" class="nota"></p>
+      <div id="tabla-ventas" class="tabla"></div>
+    </section>
+
+    <section id="clientes" hidden>
+      <h1>Clientes atendidos</h1>
+      <form id="filtro-clientes" class="filtro"><label>Desde<input name="desde" type="date" required></label><label>Hasta<input name="hasta" type="date" required></label><button type="submit" class="secundario">Consultar</button></form>
+      <p id="resumen-clientes" class="nota"></p>
+      <div id="tabla-clientes" class="tabla"></div>
+    </section>
+
+    <section id="usuarios" hidden>
+      <h1>Usuarios</h1>
+      <div id="tabla-usuarios" class="tabla"></div>
+      <form id="form-usuario" class="panel campos">
+        <h2>Nuevo usuario</h2>
+        <label>Nombre<input name="nombre" maxlength="100" autocomplete="off" required></label>
+        <label>Correo<input name="email" type="email" maxlength="150" autocomplete="off" required></label>
+        <label>Contraseña (mínimo 10 caracteres)<input name="password" type="password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+        <label>Rol<select name="rol"><option value="empleado">Empleado</option><option value="gerente">Gerente</option><option value="proveedor">Proveedor</option></select></label>
+        <button type="submit">Crear usuario</button>
+      </form>
+    </section>
+
+    <section id="bitacora" hidden>
+      <h1>Bitácora</h1>
+      <p class="nota">Últimos 100 movimientos.</p>
+      <div id="tabla-bitacora" class="tabla"></div>
+    </section>
+
+    <section id="sin-modulos" hidden>
+      <h1>Tu cuenta no tiene módulos asignados</h1>
+      <p>Pide al gerente que revise tu rol.</p>
+    </section>
+  </main>
+  <script type="module" src="/js/panel.js"></script>
+</body>
+</html>

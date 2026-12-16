@@ -1,0 +1,23 @@
+# Plano de despliegue para Render (New > Blueprint). La base MySQL vive en TiDB Cloud.
+services:
+  - type: web
+    name: polarix
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /api/salud
+    autoDeployTrigger: checksPass   # publica main solo si el CI terminó bien
+    envVars:
+      - { key: PORT, value: 8080 }
+      - { key: APP_ENV, value: produccion }
+      - { key: CONFIAR_PROXY, value: 1 }
+      - { key: INSTALAR_OPCIONES, value: --catalogo }
+      - { key: DB_PORT, value: 4000 }
+      - { key: DB_NAME, value: polarix }
+      - { key: DB_SSL_CA, value: /etc/ssl/certs/ca-certificates.crt }
+      # Render pide estos valores al crear el servicio; nunca se escriben aquí.
+      - { key: DB_HOST, sync: false }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASS, sync: false }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }

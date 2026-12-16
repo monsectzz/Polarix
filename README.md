@@ -1,53 +1,80 @@
 # Polarix
 
-PHP 8 + MySQL implementation of the first functional Polarix flow.
+Sistema de ventas e inventario para una paletería. Backend en PHP 8.2+ (PDO), MySQL 8 y una interfaz en HTML, CSS y JavaScript sin frameworks.
 
-## Functional flow
+| Módulo | Empleado | Gerente |
+|---|:-:|:-:|
+| Registrar venta, calcular cambio | sí | sí |
+| Contar y consultar clientes atendidos | sí | sí |
+| Inventario y productos | | sí |
+| Proveedores y reabastecimiento | | sí |
+| Corte de caja e historial de ventas | | sí |
+| Usuarios y bitácora | | sí |
 
-`Sign in -> Register sale -> Persist sale details -> Decrease product stock`
+## Arrancar en tu computadora
 
-The implementation uses a static frontend, a modular PHP API, PDO prepared statements, password hashing, sessions, role-aware users, transactions, foreign keys, separate services, and integration tests.
-
-## Architecture
-
-- `public/index.html` and `public/assets/`: frontend markup, styles, and browser behavior.
-- `public/api/`: one HTTP endpoint per responsibility (`products.php`, `suppliers.php`, `restock.php`, `customers.php`, `closings.php`, `users.php`, `dashboard.php`, `login.php`, and `sales.php`).
-- `src/`: reusable application services and HTTP helpers.
-- `config/`: environment loading and database connection.
-
-Copy `.env.example` to `.env` and replace every value with the credentials for your local environment. The application intentionally fails when a required environment variable is missing; it does not use database credentials hardcoded in PHP.
-
-## Local setup with XAMPP
-
-1. Start Apache and MySQL.
-2. For a new database, run `database/schema.sql` in phpMyAdmin.
-3. If the previous four-table version is already installed, run `database/migrate_complete.sql` once instead.
-4. Copy `.env.example` to `.env` and configure the database variables.
-5. Run `php database/seed.php` to create or update demo data.
-6. Serve the `public` directory from Apache or PHP's development server.
-
-The default XAMPP configuration in this project uses MySQL port `3307`.
-
-The complete model includes users, products, sales, sale details, inventory, suppliers, supplier requests, product entries, attended customers, and cash closings. The `observations` fields use `TEXT`.
-
-## Integration test
-
-Set `POLARIX_TEST_DSN` to a test MySQL database and run:
+### Con Docker
 
 ```bash
-php tests/integration.php
+cp .env.example .env      # cambia DB_PASS
+docker compose up --build
 ```
 
-## End-to-end test
+Abre http://localhost:8000
 
-With Apache serving the `public` directory, or with PHP's development server running, execute:
+### Con XAMPP o MySQL local
+
+1. Crea las bases y un usuario (en phpMyAdmin o en la consola de MySQL):
+   ```sql
+   CREATE DATABASE polarix CHARACTER SET utf8mb4;
+   CREATE DATABASE polarix_test CHARACTER SET utf8mb4;
+   CREATE USER 'polarix'@'localhost' IDENTIFIED BY 'cambia-esta-clave';
+   GRANT ALL ON polarix.* TO 'polarix'@'localhost';
+   GRANT ALL ON polarix_test.* TO 'polarix'@'localhost';
+   ```
+2. Copia `.env.example` como `.env` y pon tus datos (el XAMPP del equipo usa el puerto 3307).
+3. Prepara la base: `php bin/instalar.php --demo`
+4. Arranca: `php -S localhost:8000 -t public public/index.php`
+
+Si ya tenías la base de la Fase 2, aplica antes `database/migraciones/001_fase2_a_final.sql`.
+
+### Cuentas de demostración (solo desarrollo)
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Gerente | gerente@polarix.test | Gerente#2026 |
+| Empleado | empleado@polarix.test | Empleado#2026 |
+| Proveedor | proveedor@polarix.test | Proveedor#2026 |
+
+## Pruebas
 
 ```bash
-POLARIX_BASE_URL=http://127.0.0.1:8080 php tests/e2e.php
+composer install
+composer test         # unitarias y de integración, usan la base polarix_test
+composer cobertura    # además exige al menos 90% (necesita PCOV o Xdebug)
+POLARIX_URL=http://localhost:8000 php tests/E2E/flujo.php
 ```
 
-The E2E test verifies login, role authorization, sale persistence, and inventory reduction through HTTP.
+Las pruebas borran los datos de `polarix_test`, nunca los de `polarix`.
 
-## Continuous integration
+## Arquitectura
 
-`.github/workflows/ci.yml` configures MySQL, loads the schema and demo data, checks PHP syntax, and runs the integration and E2E tests on every push and pull request.
+![Arquitectura](docs/img/arquitectura.png)
+
+| Capa | Carpeta | Responsabilidad |
+|---|---|---|
+| Presentación | `public/` | Páginas, estilos, JavaScript y `index.php` como entrada única |
+| Aplicación | `src/Aplicacion.php`, `src/Http` | Rutas, sesión, CSRF, roles y errores |
+| Controladores | `src/Controllers` | Reciben la petición y devuelven datos, sin reglas |
+| Servicios | `src/Services` | Reglas del negocio y transacciones |
+| Repositorios | `src/Repositories` | Único lugar con SQL |
+
+## Documentación
+
+- [Metas y estado](docs/metas.md)
+- [Vulnerabilidades y deuda técnica](docs/seguridad_y_deuda.md)
+- [Pruebas](docs/pruebas.md)
+- [Modelo de datos](docs/modelo_datos.md)
+- [API](docs/api.md)
+- [Subir al repositorio y desplegar](docs/despliegue.md)
+- [Historias de usuario](docs/historias-usuario.md)

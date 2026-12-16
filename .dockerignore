@@ -1,0 +1,6 @@
+*
+!bin/instalar.php
+!database/schema.sql
+!docker
+!src
+!public

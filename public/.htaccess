@@ -1,0 +1,19 @@
+# Apache (contenedor y XAMPP): la API pasa por index.php y los archivos estáticos se entregan directo.
+Options -Indexes
+DirectoryIndex index.php
+
+RewriteEngine On
+RewriteRule (^|/)\. - [F]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js|svg)$">
+    Header set Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "DENY"
+    Header set Referrer-Policy "no-referrer"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTP:X-Forwarded-Proto} == 'https' || %{HTTPS} == 'on'"
+</IfModule>

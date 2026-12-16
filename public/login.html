@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polarix · Iniciar sesión</title>
+  <link rel="icon" href="/img/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="acceso">
+  <main>
+    <p class="marca"><img src="/img/icono.svg" alt="" width="40" height="40">Polarix</p>
+    <form id="form-login" class="panel">
+      <h1>Iniciar sesión</h1>
+      <label>Correo<input name="email" type="email" autocomplete="username" maxlength="150" required></label>
+      <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+      <button type="submit">Entrar</button>
+      <p id="mensaje" class="mensaje" role="alert"></p>
+    </form>
+  </main>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>
